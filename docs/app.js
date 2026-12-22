@@ -127,7 +127,104 @@ $('export-people').addEventListener('click',()=>{if(!S.snap)return;const encode=
  downloadFile('\uFEFF'+cols.map(row=>row.map(encode).join(';')).join('\r\n'),'tirazh-spisok.csv','text/csv;charset=utf-8');});
 function copyResult(r,notice){const txt=[modeName[r.mode],r.mode==='demo'?'Учебная запись':'https://vk.ru/'+r.post,'Итог: '+r.winners.map(w=>r.mode==='demo'?w.name:'https://vk.ru/id'+w.id).join(', '),'Из '+r.pool_size+' кандидатов · '+stamp(r.date)].join('\n');
  if(!navigator.clipboard?.writeText){notice.textContent='Буфер обмена недоступен. Скачайте протокол.';return;}navigator.clipboard.writeText(txt).then(()=>notice.textContent='Итог скопирован.',()=>notice.textContent='Браузер не разрешил копирование. Скачайте протокол.');}
-function actions(r){const box=el('div',null,'utility'),note=el('span',null,'small');note.setAttribute('role','status');box.append(btn('Скачать протокол JSON',()=>saveProtocol(r)),btn('Скопировать итог',()=>copyResult(r,note)),note);return box;}
+// The poster is generated only on request, from the already saved winners of this
+// round. It does not read form fields, credentials, the roster or a network URL.
+const cardPageSize=8;
+const cardSources={
+  demo:['Учебный пример','Участники вымышлены. Это не итог настоящего конкурса.'],
+  manual:['Ручной список','Участников подтвердил организатор, а не сервис VK.'],
+  live:['Серверный розыгрыш','По данным сервера. Это не независимая проверка итога.']
+};
+const cardClean=s=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim();
+const cardRoundId=id=>/^(?:[\da-f]{32}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}|(?:round[-_])?\d{1,16})$/i.test(id)?String(id):'';
+function renderResultCard(r,page){
+  const total=r.winners.length,start=page*cardPageSize,pages=Math.ceil(total/cardPageSize);
+  if(!cardSources[r.mode]||!Number.isInteger(page)||page<0||page>=pages)throw Error();
+  const c=document.createElement('canvas');c.width=1080;c.height=1080;
+  const g=c.getContext('2d');if(!g)throw Error();
+  const ink='#182a3d',muted='#465c6a',accent='#205c9d',paper='#fbfcfa';
+  const font=(size,weight)=>{g.font=weight+' '+size+'px Arial, sans-serif';};
+  const text=(s,x,y,size,weight=400,color=ink)=>{font(size,weight);g.fillStyle=color;g.fillText(s,x,y);};
+  const rule=y=>{g.fillStyle='#cedbdc';g.fillRect(64,y,952,2);};
+  const names=r.winners.map(w=>cardClean(w.name)||'id'+w.id);
+  const clipped=(s,limit)=>{ // Preserve grapheme clusters when shortening display names.
+    const chars=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(s)].map(v=>v.segment):Array.from(s);
+    while(chars.length&&g.measureText(chars.join('')+'…').width>limit)chars.pop();
+    return chars.join('')+'…';
+  };
+  let shortened=false;
+  const displayName=(i,x,y,maxSize,width)=>{
+    const original=names[i];let size=maxSize; font(size,700);
+    while(size>30&&g.measureText(original).width>width){size-=2;font(size,700);}
+    const cut=g.measureText(original).width>width;
+    const duplicate=names.indexOf(original)!==names.lastIndexOf(original);
+    const suffix=(cut||duplicate)&&r.mode!=='demo'?' · id'+r.winners[i].id:'';
+    if(suffix&&g.measureText(original+suffix).width>width&&size>30){size=30;font(size,700);}
+    const room=width-g.measureText(suffix).width;
+    const shown=g.measureText(original).width<=room?original:clipped(original,room);
+    if(shown!==original)shortened=true;
+    text(shown+suffix,x,y,size,700);
+  };
+  g.fillStyle=paper;g.fillRect(0,0,1080,1080);
+  // Same K/click mark as brand.svg; no image fetch or CORS dependency.
+  g.save();g.translate(64,58);g.scale(.0625,.0625);g.fillStyle=accent;
+  g.fillRect(0,0,1024,1024);g.fillStyle='#fff';
+  g.fill(new Path2D('M262 258h120v507H262zm113 233 229-229h140L511 497l238 268H600L375 535z'));
+  g.strokeStyle='#fff';g.lineWidth=22;g.stroke(new Path2D('M711 157v42m88-11-30 30m57 54h-43'));g.restore();
+  text('КонкурсКлик',148,104,39,700);
+  g.textAlign='right';text(cardSources[r.mode][0],1016,103,30,700,accent);g.textAlign='left';
+  rule(157);
+  const post=r.mode==='demo'?'Учебная запись':/^wall-\d{1,16}_\d{1,16}$/.test(r.post)?'vk.ru/'+r.post:'';
+  text('Итоги розыгрыша',64,252,72,700);
+  text('Победителей: '+total+(post?'   /   '+post:''),66,312,30,400,muted);
+  if(total===1){
+    g.fillStyle='#eaf2f4';g.fillRect(64,400,952,308);
+    text('ПОБЕДИТЕЛЬ',94,475,24,700,accent);
+    displayName(0,94,596,70,892);
+  }else{
+    for(let i=start;i<Math.min(start+cardPageSize,total);i++){
+      const y=390+(i-start)*61;
+      text(String(i+1).padStart(2,'0'),66,y,29,400,accent);
+      displayName(i,153,y,39,856);
+    }
+  }
+  rule(861);
+  text(cardSources[r.mode][1],64,915,27,400,muted);
+  const date=new Date(r.date);
+  const when=r.date&&!Number.isNaN(date.valueOf())?new Intl.DateTimeFormat('ru-RU',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).format(date)+' UTC':'Дата неизвестна';
+  text(when,64,974,25,400,muted);
+  g.textAlign='right';text('Лист '+(page+1)+' из '+pages,1016,974,25,700,accent);g.textAlign='left';
+  const round=cardRoundId(r.id);if(round)text('Раунд: '+round,64,1021,24,400,muted);
+  if(shortened){g.textAlign='right';text('Полные имена в JSON',1016,1021,23,400,muted);}
+  return c;
+}
+function resultCardControls(r,note){
+  const wrapper=el('div',null,'utility'),pages=Math.ceil(r.winners.length/cardPageSize);
+  let page;
+  if(pages>1){
+    const label=el('label','Лист карточки для VK'),selector=el('select');page=selector;
+    for(let i=0;i<pages;i++){
+      const first=i*cardPageSize+1,last=Math.min(first+cardPageSize-1,r.winners.length);
+      const option=el('option',(i+1)+' из '+pages+' · победители '+first+'–'+last);
+      option.value=String(i);selector.append(option);
+    }
+    label.append(selector);wrapper.append(label);
+  }
+  const save=btn('Скачать карточку PNG',async()=>{
+    save.disabled=true;
+    try{
+      const n=page?Number(page.value):0,c=renderResultCard(r,n);
+      const blob=await new Promise((ok,fail)=>c.toBlob(b=>b?ok(b):fail(Error()),'image/png'));
+      downloadFile(blob,'konkursklik-'+(cardRoundId(r.id)||'itog')+'-'+(n+1)+'-iz-'+pages+'.png','image/png');
+      note.textContent='Карточка готова: лист '+(n+1)+' из '+pages+'.';
+    }catch{note.textContent='Не удалось сохранить PNG. Полный список можно скачать в протоколе JSON.';}
+    finally{save.disabled=false;}
+  });
+  wrapper.append(save);
+  if(pages>1)wrapper.append(el('span','Скачивайте листы по одному. Весь список также есть в JSON.','small'));
+  return wrapper;
+}
+function actions(r){const box=el('div',null,'utility'),note=el('span',null,'small');note.setAttribute('role','status');if(r.winners.length)box.append(resultCardControls(r,note));box.append(btn('Скачать протокол JSON',()=>saveProtocol(r)),btn('Скопировать итог',()=>copyResult(r,note)),note);return box;}
 function result(r){const box=el('div',null,'winner reveal');box.append(el('p',modeName[r.mode],'small'),el('h3',r.winners.length===1?'Победитель раунда':'Победители раунда'));const list=el('ol');for(const w of r.winners){const li=el('li');li.append(r.mode==='demo'?el('span',w.name):link(w.name+' ↗','https://vk.ru/id'+w.id));list.append(li);}box.append(list,el('p','Из '+r.pool_size+' кандидатов · '+stamp(r.date),'small'),actions(r));$('result').replaceChildren(box);}
 // Public counts are read separately without any organizer credential or participant fields.
 function renderStats(localRows){const v=S.publicStats;const local=localRows&&localRows.filter(r=>r.mode!=='demo'),values=v||local&&{draws:local.length,participants:local.reduce((n,r)=>n+(r.counts?.total||0),0),winners:local.reduce((n,r)=>n+r.winners.length,0),communities:new Set(local.map(r=>/^wall-(\d+)_/.exec(r.post)?.[1]).filter(Boolean)).size};

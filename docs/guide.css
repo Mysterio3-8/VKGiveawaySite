@@ -1,0 +1,12 @@
+.rule-guide {margin:14px 0 0; overflow-wrap:anywhere; color:var(--ink)}
+.rule-guide summary {display:list-item; color:var(--accent); min-height:44px; padding:10px 0}
+.rule-guide-body {margin:3px 0 4px; background:var(--quiet); border-radius:var(--control); padding:14px 16px}
+.rule-guide-body p {margin:0 0 8px}
+.rule-guide-body .guide-lead {font-weight:550}
+#guide-list {padding-inline-start:20px; margin:4px 0 6px}
+#guide-list:empty, #guide-warning:empty, #guide-count:empty {display:none}
+.guide-actions {display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px; margin:12px 0}
+.guide-actions button {max-width:100%; min-height:44px}
+#guide-fallback {width:100%; margin-bottom:10px}
+.rule-guide .guide-check {margin-bottom:0}
+.guide-faq {display:inline-flex; align-items:center; min-height:44px; font-size:.875rem}

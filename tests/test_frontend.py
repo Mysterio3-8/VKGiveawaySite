@@ -22,7 +22,7 @@ def run():
             req=route.request
             if req.url.startswith(BASE):
                 p=ASSETS/(urlparse(req.url).path.split('/')[-1] or 'index.html')
-                if p.is_file() and p.name in {'index.html','app.js','style.css','config.js','channel.js','brand.svg'}:
+                if p.is_file() and p.name in {'index.html','app.js','style.css','config.js','channel.js','brand.svg','guide.js','guide.css'}:
                     route.fulfill(content_type=mimetypes.guess_type(p.name)[0],body=p.read_bytes())
                     return
             unexpected.append(req.url)
