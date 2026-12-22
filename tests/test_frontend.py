@@ -22,7 +22,7 @@ def run():
             req=route.request
             if req.url.startswith(BASE):
                 p=ASSETS/(urlparse(req.url).path.split('/')[-1] or 'index.html')
-                if p.name in {'index.html','app.js','style.css','config.js'}:
+                if p.is_file() and p.name in {'index.html','app.js','style.css','config.js','channel.js','brand.svg'}:
                     route.fulfill(content_type=mimetypes.guess_type(p.name)[0],body=p.read_bytes())
                     return
             unexpected.append(req.url)
@@ -33,13 +33,22 @@ def run():
             p.goto(BASE)
             return p
         p=newpage()
+        for width in (320,390,768,870,960,1280):
+            p.set_viewport_size({'width':width,'height':844})
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+            for sel in ('#post-url','#quantity','[data-rule=like]','[data-rule=repost]','#prepare'):
+                expect(p.locator(sel)).to_be_visible()
+            expect(p.locator('header .brand')).to_have_text('На главную')
+            expect(p.locator('#stat-rounds')).to_have_text('0')
+            expect(p.locator('#trust-note')).to_contain_text('когда будет доступна')
+        p.set_viewport_size({'width':390,'height':844})
         p.locator('#post-url').fill('https://vk.example/wall-77777_88888')
-        p.locator('#post-form button').click()
+        p.locator('#prepare').click()
         expect(p.locator('#setup')).not_to_be_visible()
         expect(p.locator('#feedback')).not_to_be_empty()
         def manual(p):
             p.locator('#post-url').fill('https://vk.ru/draw_fixture?w=wall-77777_88888')
-            p.locator('#post-form button').click()
+            p.locator('#prepare').click()
             expect(p.locator('#post-card')).to_contain_text('77777')
             expect(p.locator('#rules-block')).not_to_be_visible()
             p.locator('#manual summary').click()
@@ -65,6 +74,10 @@ def run():
         with won.expect_download() as job:
             won.locator('#result').get_by_role('button',name='Скачать протокол JSON').click()
         proof=json.loads(job.value.path().read_text())
+        expect(won.locator('#stat-rounds')).to_have_text('1')
+        expect(won.locator('#stat-winners')).to_have_text('1')
+        expect(won.locator('#stat-entries')).to_have_text('1')
+        expect(won.locator('#stat-groups')).to_have_text('1')
         assert 'participants' not in proof and proof['conditions']['manual_condition']=='Синтетическое условие'
         assert proof['winners']==[{'id':771000001,'name':'id771000001'}]
         won.locator('#people summary').first.click()
@@ -72,12 +85,27 @@ def run():
             won.locator('#export-people').click()
         assert '771000001' in job2.value.path().read_text(encoding='utf-8-sig')
         p.locator('#demo').click()
+        p.locator('#extras summary').click()
         p.locator('#manual-condition').fill('Учебная отметка')
         p.locator('#confirm').check()
         p.locator('#collect').click()
         expect(p.locator('#draw')).to_be_disabled()
         expect(p.locator('#warnings')).to_contain_text('До выбора нужно проверить')
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        # A separately configured mock public count endpoint uses no credential.
+        auth_headers=[]
+        p.route('**/config.js',lambda route:route.fulfill(content_type='application/javascript',body='window.VK_GIVEAWAY_CONFIG={apiBase:"https://api.test"}'))
+        def pubstat(route):
+            auth_headers.append(route.request.headers.get('authorization'))
+            route.fulfill(json={'draws':6,'participants':42,'winners':8,'communities':3},headers={'access-control-allow-origin':'*'})
+        p.route('https://api.test/api/public-stats',pubstat)
+        p.reload()
+        expect(p.locator('#stat-rounds')).to_have_text('6')
+        expect(p.locator('#stat-entries')).to_have_text('42')
+        expect(p.locator('#stat-winners')).to_have_text('8')
+        expect(p.locator('#stat-groups')).to_have_text('3')
+        expect(p.locator('#trust-note')).to_contain_text('3')
+        assert auth_headers==[None]
         assert not unexpected, unexpected
         browser.close()
         print('OK: URL validation, true collection gate, manual attestation, deduplication, cross-tab exclusivity, JSON and CSV downloads, unknown eligibility, mobile width.')

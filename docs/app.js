@@ -1,4 +1,4 @@
-/* Тираж: статический клиент. VK-токены сюда никогда не передаются. */
+/* КонкурсКлик: статический клиент. VK-токены сюда никогда не передаются. */
 'use strict';
 (() => {
 const $ = id=>document.getElementById(id);
@@ -14,7 +14,7 @@ const modeName={live:'Проверка через VK',manual:'Ручной сп�
 const statuses={pass:'Допущен',fail:'Не прошёл',unknown:'Без подтверждения'};
 const verdict={yes:'Да',no:'Нет',unknown:'Не подтверждено'};
 const labels={like:'Лайк',repost:'Репост',member:'Подписка',comment:'Комментарий',text:'Фраза',extra1:'Подписка №1',extra2:'Подписка №2',manualExtra:'Доп. условие'};
-const S={mode:'',post:null,preview:null,snap:null,busy:false,limit:40,remote:[],pending:null};
+const S={mode:'',post:null,preview:null,snap:null,busy:false,limit:40,remote:[],pending:null,touched:new Set(),publicStats:null};
 const source=(()=>{try{const u=new URL(String(window.VK_GIVEAWAY_CONFIG?.apiBase||''));return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash?u.href.replace(/\/$/,''):'';}catch{return '';}})();
 const hostOK=h=>/^(?:(?:www|m)\.)?vk\.(?:ru|com)$/.test(h);
 const validId=n=>Number.isSafeInteger(n)&&n>0;
@@ -48,23 +48,25 @@ async function api(path,body){
     const data=await res.json().catch(()=>({}));if(!res.ok){const err=Error(typeof data.error==='string'?data.error:'Ошибка сервера проверки: '+res.status);err.httpStatus=res.status;throw err;}return data;
   }finally{clearTimeout(timer);}
 }
-function clearRoster(){S.snap=null;S.pending=null;show('roster',false);$('result').replaceChildren();say('draw-status');}
-function choose(p,mode){S.post=p;S.mode=mode;S.preview=null;S.remote=[];clearRoster();show('setup');show('access',mode!=='demo'&&!!source);show('rules-block',false);show('manual',mode!=='demo');$('manual').open=false;$('manual-confirm').checked=false;$('manual-rules').value='';$('ids').value='';$('confirm').checked=false;['phrase','extra1','extra2','manual-condition'].forEach(id=>$(id).value='');qa('[data-rule]').forEach(x=>x.checked=false);say('setup-msg');say('feedback');say('mode-label',mode==='demo'?modeName.demo:'Запись сообщества');renderPost();renderHistory();go('setup');}
+function clearRoster(){S.snap=null;S.pending=null;show('roster',false);show('collect');$('result').replaceChildren();say('draw-status');}
+function resetRules(){S.touched.clear();qa('[data-rule]').forEach(x=>x.checked=false);['phrase','extra1','extra2','manual-condition'].forEach(id=>$(id).value='');show('phrase-wrap',false);show('extra-groups');$('extras').open=false;$('manual-condition').required=false;}
+function summaryRules(){const r=Object.fromEntries(qa('[data-rule]').map(c=>[c.dataset.rule,c.checked]));const v=ruleTitles(r);if(r.text&&$('phrase').value.trim())v.push('«'+$('phrase').value.trim()+'»');if($('extra1').value.trim()||$('extra2').value.trim())v.push('другие сообщества');if($('manual-condition').value.trim())v.push('ручная проверка');return v.join(', ');}
+function choose(p,mode){if(mode==='demo')resetRules();S.post=p;S.mode=mode;S.preview=null;S.remote=[];clearRoster();show('setup');show('prepare',false);show('access',mode!=='demo'&&!!source);show('rules-block',false);show('manual',mode!=='demo');$('manual').open=false;$('manual-confirm').checked=false;$('manual-rules').value=mode==='demo'?'':summaryRules();$('ids').value='';$('confirm').checked=false;say('setup-msg');say('feedback');say('mode-label',mode==='demo'?'Учебный розыгрыш':'Конкурсная запись');renderPost();renderHistory();go('setup');}
 function renderPost(){const box=$('post-card');box.replaceChildren();if(S.mode==='demo'){box.append(el('b','Учебная запись · Демо-клуб'));}else{
   box.append(el('b',S.preview?.group_name||'Сообщество №'+S.post.group),el('p','Запись №'+S.post.pid+' · Сообщество №'+S.post.group),link('Открыть оригинал в VK ↗',S.post.url));
 }if(S.preview?.post_text)box.append(el('p',S.preview.post_text,'longtext'));}
 function rulesView(){show('rules-block');show('access',false);renderPost();
-  const r=S.preview.suggested_rules||{};qa('[data-rule]').forEach(x=>x.checked=r[x.dataset.rule]===true);$('phrase').value=typeof r.phrase==='string'?r.phrase:'';show('phrase-wrap',r.text===true);$('confirm').checked=false;$('manual-condition').required=S.preview.needs_manual===true;
-  say('rules-note',[...(S.preview.warnings||[]),S.preview.manual_hint||''].filter(Boolean).join(' '));$('extras').hidden=S.mode==='demo';}
+  const r=S.preview.suggested_rules||{};qa('[data-rule]').forEach(x=>{if(!S.touched.has(x.dataset.rule))x.checked=r[x.dataset.rule]===true;});if(!S.touched.has('phrase'))$('phrase').value=typeof r.phrase==='string'?r.phrase:'';if(qa('[data-rule=text]')[0].checked)qa('[data-rule=comment]')[0].checked=true;show('phrase-wrap',qa('[data-rule=text]')[0].checked);$('confirm').checked=false;$('manual-condition').required=S.preview.needs_manual===true;
+  say('rules-note',[...(S.preview.warnings||[]),S.preview.manual_hint||''].filter(Boolean).join(' '));show('extra-groups',S.mode!=='demo');if(S.preview.needs_manual)$('extras').open=true;say('current-rules','Выбрано: '+(summaryRules()||'пока ничего')+'.');}
 async function loadPreview(){say('setup-msg','Читаем конкурсную запись…');S.preview=await api('preview',{url:S.post.url});if(S.preview.post!==S.post.post||S.preview.group_id!==S.post.group||!S.preview.revision)throw Error('Запись не совпала с исходной ссылкой. Сбор остановлен.');rulesView();say('setup-msg');
   try{const h=await api('history',{url:S.post.url});S.remote=(h.draws||[]).map(r=>sanitized(r,'live'));renderHistory();}catch(e){say('setup-msg','Пост прочитан. История сервера недоступна: '+e.message);}}
-$('post-form').addEventListener('submit',e=>{e.preventDefault();run('feedback',async()=>{const p=parsePost($('post-url').value);choose(p,'live');if(source){if($('key').value.trim())await loadPreview();else $('key').focus();}else say('setup-msg','Ссылка распознана, но текст поста и участники из VK не загружены: организатор не подключил сервер. Можно использовать свой проверенный список.');});});
-$('post-url').addEventListener('input',()=>{if(S.busy)return;S.post=null;S.preview=null;clearRoster();show('setup',false);say('feedback');S.remote=[];renderHistory();});
+$('post-form').addEventListener('submit',e=>{e.preventDefault();run('feedback',async()=>{const p=parsePost($('post-url').value),n=Number($('quantity').value);if(!Number.isInteger(n)||n<1||n>100)throw Error('Укажите от 1 до 100 победителей.');if(S.post&&S.post.post===p.post){go('setup');return;}choose(p,'live');if(source){if($('key').value.trim())await loadPreview();else $('key').focus();}else {say('setup-msg','Ссылка распознана. Для этой записи доступен только ручной список: сервер VK не подключён.');}});});
+$('post-url').addEventListener('input',()=>{if(S.busy)return;if(S.post)resetRules();S.post=null;S.preview=null;clearRoster();show('prepare');show('setup',false);say('feedback');S.remote=[];renderHistory();});
 $('connect').addEventListener('click',()=>run('setup-msg',loadPreview));
 $('demo').addEventListener('click',()=>{if(S.busy)return;$('post-url').value='';choose({post:'demo:tirazh:1'},'demo');S.preview={post_text:'Чтобы участвовать, поставь лайк учебной записи и вступи в Демо-клуб. Среди выполнивших оба условия выберем победителя.',suggested_rules:{like:true,member:true},warnings:['Это учебный пример. Никто из списка не является участником реального конкурса.']};rulesView();say('setup-msg');});
-function invalidateRules(){clearRoster();$('confirm').checked=false;say('setup-msg');}
-qa('[data-rule]').forEach(x=>x.addEventListener('change',()=>{invalidateRules();if(x.dataset.rule==='text'&&x.checked)qa('[data-rule=comment]')[0].checked=true;if(x.dataset.rule==='comment'&&!x.checked)qa('[data-rule=text]')[0].checked=false;show('phrase-wrap',qa('[data-rule=text]')[0].checked);}));
-['phrase','extra1','extra2','manual-condition'].forEach(id=>$(id).addEventListener('input',invalidateRules));
+function invalidateRules(){clearRoster();$('confirm').checked=false;say('setup-msg');if(S.preview)say('current-rules','Выбрано: '+(summaryRules()||'пока ничего')+'.');}
+qa('[data-rule]').forEach(x=>x.addEventListener('change',()=>{S.touched.add(x.dataset.rule);if(x.dataset.rule==='text'&&x.checked){S.touched.add('comment');qa('[data-rule=comment]')[0].checked=true;}if(x.dataset.rule==='comment'&&!x.checked){S.touched.add('text');qa('[data-rule=text]')[0].checked=false;}show('phrase-wrap',qa('[data-rule=text]')[0].checked);invalidateRules();}));
+['phrase','extra1','extra2','manual-condition'].forEach(id=>$(id).addEventListener('input',()=>{S.touched.add(id);invalidateRules();}));
 ['ids','manual-rules'].forEach(id=>$(id).addEventListener('input',()=>{$('manual-confirm').checked=false;if(S.mode==='manual')clearRoster();}));
 $('confirm').addEventListener('change',()=>{if(!$('confirm').checked)clearRoster();});$('manual-confirm').addEventListener('change',()=>{if(!$('manual-confirm').checked&&S.mode==='manual')clearRoster();});
 function getRules(){const r=Object.fromEntries(qa('[data-rule]').map(c=>[c.dataset.rule,c.checked]));r.phrase=r.text?$('phrase').value.trim():'';if(r.text&&!r.phrase)throw Error('Укажите обязательную фразу.');return r;}
@@ -82,7 +84,7 @@ $('collect').addEventListener('click',()=>run('setup-msg',async()=>{const r=getR
 $('import').addEventListener('click',()=>run('setup-msg',async()=>{if(!S.post||S.post.post==='demo:tirazh:1')throw Error('Сначала укажите ссылку на настоящий пост.');if(!$('manual-confirm').checked||!$('manual-rules').value.trim())throw Error('Опишите проверенные условия и подтвердите полноту списка.');const ids=importIds($('ids').value);const rows=ids.map(id=>({id,name:'id'+id,status:'pass',checks:{manualExtra:'yes'},reasons:{manualExtra:'Подтверждено организатором, не VK API.'}}));clearRoster();S.mode='manual';S.snap={post:S.post.post,complete:true,participants:rows,counts:stats(rows),rules:{manualExtra:true,manual_label:$('manual-rules').value.trim()},warnings:['Повторы внутри списка удалены. Реальный состав участников и соблюдение условий сайт не проверял.']};paintRoster();say('setup-msg');go('roster');}));
 function validateSnap(){const s=S.snap;if(!s||s.post!==S.post.post||!Array.isArray(s.participants)||!s.session_id||!s.participants.every(x=>validId(x.id)&&Object.hasOwn(statuses,x.status))||new Set(s.participants.map(x=>x.id)).size!==s.participants.length){clearRoster();throw Error('Сервер вернул неполные или противоречивые данные участников.');}s.counts=stats(s.participants);}
 
-function paintRoster(){show('roster');S.limit=40;$('filter').value='';$('find').value='';say('roster-source',modeName[S.mode]);say('draw-status');$('result').replaceChildren();refreshCounts();renderPeople();renderHistory();}
+function paintRoster(){show('collect',false);show('roster');S.limit=40;$('filter').value='';$('find').value='';say('roster-source',modeName[S.mode]);say('draw-status');$('result').replaceChildren();refreshCounts();renderPeople();renderHistory();}
 function refreshCounts(){if(!S.snap)return;const s=S.snap,c=s.counts;const box=$('metrics');box.replaceChildren();for(const [k,text] of [['total','В списке'],['pass','Допущены'],['fail','Не прошли'],['unknown','Без подтверждения']]){const n=el('div',null,'metric');n.append(el('b',c[k]),el('span',text));box.append(n);}const can=s.complete===true&&!c.unknown&&c.pass>0;$('draw').disabled=!can;say('warnings',[...(s.warnings||[]),s.complete===true?'':'Полный список не подтверждён: выбор заблокирован.',c.unknown?'До выбора нужно проверить участников со статусом «Без подтверждения».':''].filter(Boolean).join(' '));}
 function renderPeople(){if(!S.snap)return;const s=S.snap,container=$('participants');container.replaceChildren();const q=$('find').value.trim().toLocaleLowerCase('ru'),f=$('filter').value;
  const all=s.participants.filter(p=>(!f||p.status===f)&&(!q||String(p.id).includes(q)||String(p.name).toLocaleLowerCase('ru').includes(q)));
@@ -114,7 +116,7 @@ async function liveDraw(count){if(!S.pending)S.pending={count,id:uuid()};if(S.pe
 $('draw').addEventListener('click',()=>run('draw-status',async()=>{const n=Number($('quantity').value);if(!S.snap||!S.snap.complete||S.snap.counts.unknown)throw Error('Сначала завершите проверку участников.');if(!Number.isInteger(n)||n<1||n>100)throw Error('Укажите от 1 до 100 победителей.');if(n>S.snap.counts.pass)throw Error('Допущено только '+S.snap.counts.pass+' участников.');
  $('result').replaceChildren();say('draw-status','Выбираем случайно, без повторов…');$('draw-status').classList.add('drawing');try{
  const rec=await (S.mode==='live'?liveDraw(n):chooseLocal(n));if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(r=>setTimeout(r,570));
- result(rec);renderHistory();say('draw-status','Раунд сохранён. В следующем раунде прежние победители не участвуют.');
+ result(rec);renderHistory();if(S.mode==='live')refreshPublicStats();say('draw-status','Раунд сохранён. В следующем раунде прежние победители не участвуют.');
  }finally{$('draw-status').classList.remove('drawing');}}));
 function stamp(v){const d=new Date(v);return Number.isNaN(d.valueOf())?'Дата неизвестна':new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(d);}
 function protocol(r){return {format:'tirazh-result/1',source:modeName[r.mode],post:r.post,date:r.date,round:r.id,pool_size:r.pool_size,counts:r.counts,conditions:r.detail||r.rules,server_audit:r.mode==='live'?r.audit||{}:undefined,winners:r.winners.map(w=>({id:w.id,name:w.name})),note:r.mode==='live'?'Копия сводки сервера. Это не независимая верификация.':r.mode==='manual'?'Список заверен организатором, VK не проверялся.':'Вымышленный учебный пример.'};}
@@ -127,14 +129,24 @@ function copyResult(r,notice){const txt=[modeName[r.mode],r.mode==='demo'?'Уч�
  if(!navigator.clipboard?.writeText){notice.textContent='Буфер обмена недоступен. Скачайте протокол.';return;}navigator.clipboard.writeText(txt).then(()=>notice.textContent='Итог скопирован.',()=>notice.textContent='Браузер не разрешил копирование. Скачайте протокол.');}
 function actions(r){const box=el('div',null,'utility'),note=el('span',null,'small');note.setAttribute('role','status');box.append(btn('Скачать протокол JSON',()=>saveProtocol(r)),btn('Скопировать итог',()=>copyResult(r,note)),note);return box;}
 function result(r){const box=el('div',null,'winner reveal');box.append(el('p',modeName[r.mode],'small'),el('h3',r.winners.length===1?'Победитель раунда':'Победители раунда'));const list=el('ol');for(const w of r.winners){const li=el('li');li.append(r.mode==='demo'?el('span',w.name):link(w.name+' ↗','https://vk.ru/id'+w.id));list.append(li);}box.append(list,el('p','Из '+r.pool_size+' кандидатов · '+stamp(r.date),'small'),actions(r));$('result').replaceChildren(box);}
+// Public counts are read separately without any organizer credential or participant fields.
+function renderStats(localRows){const v=S.publicStats;const local=localRows&&localRows.filter(r=>r.mode!=='demo'),values=v||local&&{draws:local.length,participants:local.reduce((n,r)=>n+(r.counts?.total||0),0),winners:local.reduce((n,r)=>n+r.winners.length,0),communities:new Set(local.map(r=>/^wall-(\d+)_/.exec(r.post)?.[1]).filter(Boolean)).size};
+ for(const [el,k] of [['stat-rounds','draws'],['stat-entries','participants'],['stat-winners','winners'],['stat-groups','communities']])say(el,values?new Intl.NumberFormat('ru-RU').format(values[k]):'—');
+ say('stats-note',(v?'По завершённым серверным раундам.':local?'На этом устройстве, без демо.':'Статистика недоступна.')+(values?' Участия и призовые места считаются по раундам.':''));
+ say('trust-note',v?(v.communities?'Сообществ с завершённым розыгрышем: '+v.communities+'.':'На сервере пока нет завершённых розыгрышей сообществ.'):'Данные о сообществах появятся, когда будет доступна серверная статистика.');}
+let fetchingStats=false;
+async function refreshPublicStats(){if(!source||fetchingStats)return;fetchingStats=true;const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+ try{const res=await fetch(source+'/api/public-stats',{credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal});if(!res.ok)throw Error();const v=await res.json();if(!['draws','participants','winners','communities'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))throw Error();S.publicStats=v;}catch{S.publicStats=null;}finally{clearTimeout(t);fetchingStats=false;try{renderStats(listHistory());}catch{renderStats(null);}}}
+$('share-site').addEventListener('click',async()=>{const url=new URL('./',location.href).href;show('share-url',false);if(navigator.share){try{await navigator.share({title:'КонкурсКлик — розыгрыши ВКонтакте',url});say('share-status','');return;}catch(e){if(e.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(url);say('share-status','Ссылка скопирована.');}catch{show('share-url');$('share-url').value=url;$('share-url').select();say('share-status','Скопируйте ссылку.');}});
 let historyLimit=12;
-function renderHistory(){const box=$('history-list');box.replaceChildren();let all=[];try{all=listHistory();}catch(e){box.append(el('p','История устройства недоступна. Проверенный список нельзя разыграть без сохранения истории.','small'));}
+function renderHistory(){const box=$('history-list');box.replaceChildren();let all=[];try{all=listHistory();renderStats(all);}catch(e){renderStats(null);box.append(el('p','История устройства недоступна. Проверенный список нельзя разыграть без сохранения истории.','small'));}
  const unique=new Map([...all,...S.remote].map(r=>[r.mode+'|'+r.post+'|'+r.id,r]));all=[...unique.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
  if(!all.length){box.append(el('p','Здесь появится результат первого раунда.','small'));return;}
  for(const r of all.slice(0,historyLimit)){const row=el('details',null,'record');row.append(el('summary',modeName[r.mode]+' · '+stamp(r.date)+' · победителей: '+r.winners.length));row.append(el('p',(r.mode==='demo'?'Учебная запись':r.post)+' · '+r.winners.map(w=>w.name).join(', ')));row.append(actions(r));box.append(row);}
  if(all.length>historyLimit)box.append(btn('Показать ещё раунды',()=>{historyLimit+=12;renderHistory();}));}
 window.addEventListener('storage',e=>{if(e.key===keyStore)renderHistory();});
-say('api-notice',source?'Подключён сервер проверки. Для чтения закрытых данных нужен ключ организатора.':'Автопроверка VK пока не подключена. Доступны демо и розыгрыш по проверенному вручную списку.');
-renderHistory();
+say('api-notice',source?'Текст записи сверяется с VK перед розыгрышем.':'Автопроверка VK не подключена. Можно использовать свой проверенный список.');
+renderHistory();refreshPublicStats();
 })();
 
