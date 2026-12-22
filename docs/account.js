@@ -62,7 +62,7 @@
       $('session-info').textContent='Сеанс действует до 30 минут. Если браузер блокирует сторонние cookie, после ухода с этой страницы потребуется новый вход.';
       return;
     }
-    const status=await req('status');
+    const status=await req('status',{});
     if(status.authenticated && status.profile && status.enabled) {show(status.profile);say('Вы вошли через VK ID.');$('session-info').textContent='Тариф: бесплатный. Сеанс действует не более 30 минут.';}
     else if(status.enabled) {show(null,true);say('Войдите через VK ID, чтобы открыть свой профиль.');}
     else {show();say('Вход через VK ID пока не подключён. Кабинет откроется после настройки авторизации.');}
