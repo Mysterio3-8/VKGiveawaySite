@@ -38,7 +38,26 @@ def run():
             assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
             for sel in ('#post-url','#quantity','[data-rule=like]','[data-rule=repost]','#prepare'):
                 expect(p.locator(sel)).to_be_visible()
-            expect(p.locator('header .brand')).to_have_text('На главную')
+            expect(p.locator('header .brand')).to_have_text('КонкурсКлик')
+            menu=p.locator('header .menu-toggle')
+            if width <= 820:
+                expect(menu).to_be_visible()
+                expect(p.locator('header .site-menu')).not_to_be_visible()
+                menu.click()
+                expect(p.locator('header .site-menu')).to_be_visible()
+                p.keyboard.press('Escape')
+                expect(menu).to_be_focused()
+            else:
+                expect(menu).not_to_be_visible()
+                expect(p.locator('header .site-menu')).to_be_visible()
+            # Non-overflowing pages can still have overlapping hit areas, notably on narrow phones.
+            hits=[el.bounding_box() for el in p.locator('header .brand, header .menu-toggle, header .site-menu a, header .vk-square').all() if el.is_visible()]
+            for pos,box in enumerate(hits):
+                assert box['x']>=-0.1 and box['x']+box['width']<=width+0.1
+                for other in hits[pos+1:]:
+                    x_overlap=min(box['x']+box['width'],other['x']+other['width'])-max(box['x'],other['x'])
+                    y_overlap=min(box['y']+box['height'],other['y']+other['height'])-max(box['y'],other['y'])
+                    assert x_overlap<=0.1 or y_overlap<=0.1,(width,box,other)
             expect(p.locator('#stat-rounds')).to_have_text('0')
             expect(p.locator('#trust-note')).to_contain_text('когда будет доступна')
         p.set_viewport_size({'width':390,'height':844})

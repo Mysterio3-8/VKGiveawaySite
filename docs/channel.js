@@ -24,3 +24,22 @@
   const info=document.getElementById('channel-info'); if(info) info.textContent='Новости сервиса публикуются в нашем канале ВКонтакте.';
   const intro=document.querySelector('[data-channel-intro]'); if(intro) intro.textContent='Официальный канал «КонкурсКлик» во ВКонтакте.';
 })();
+
+/* Progressive enhancement: navigation stays visible if scripts are unavailable. */
+(() => {
+  const nav = document.querySelector('.sitebar-inner');
+  const toggle = nav?.querySelector('.menu-toggle');
+  const menu = nav?.querySelector('#site-menu');
+  if (!toggle || !menu) return;
+  const mobile = window.matchMedia('(max-width:820px)');
+  const close = () => toggle.setAttribute('aria-expanded', 'false');
+  toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true')));
+  nav.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {
+      close(); toggle.focus();
+    }
+  });
+  document.addEventListener('click', event => { if (!nav.contains(event.target)) close(); });
+  mobile.addEventListener('change', close);
+  toggle.hidden = false;
+})();

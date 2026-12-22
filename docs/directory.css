@@ -1,0 +1,8 @@
+/* Static owner-curated links, independent of opt-in contest rankings. */
+.owner-directory {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(20px,4vw,40px); margin:28px 0 42px}
+.owner-directory ul {margin:8px 0 0; padding:0; list-style:none; border-top:1px solid var(--line)}
+.owner-directory li {margin:0; border-bottom:1px solid var(--line)}
+.owner-directory a {display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px; padding:7px 3px; font-size:.99rem; font-weight:550; overflow-wrap:anywhere}
+.owner-directory a::after {content:""; flex:none; width:7px; height:7px; margin-inline-end:5px; border:solid currentColor; border-width:1.5px 1.5px 0 0; transform:rotate(45deg)}
+.info-recommend .rank-section > p:not([id]) {max-width:70ch; color:var(--muted); line-height:1.5; margin:4px 0 12px}
+@media (max-width:600px) {.owner-directory {grid-template-columns:1fr; gap:24px; margin:22px 0 30px}}

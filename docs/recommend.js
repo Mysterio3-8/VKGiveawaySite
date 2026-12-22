@@ -15,7 +15,7 @@
       seen.add(r.id); rows.push(r);
     }
     if (!rows.length) {
-      status.textContent='Пока ни одного сообщества не опубликовано.';
+      status.textContent='В рейтинге пока нет опубликованных сообществ.';
       return;
     }
     rows.sort((a,b)=>b.giveaways-a.giveaways||a.id-b.id);
@@ -29,5 +29,5 @@
       row.append(a,count);li.append(mark,row);list.append(li);
     }
     list.hidden=false; status.hidden=true;
-  }catch{status.textContent='Не удалось загрузить список. Попробуйте обновить страницу.';}
+  }catch{status.textContent='Не удалось загрузить рейтинг. Попробуйте обновить страницу.';}
 })();
