@@ -170,3 +170,8 @@ footer {border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after {scroll-behavior:auto!important; animation:none!important}
 }
+
+/* Quiet links remain visible without JavaScript or a mobile menu. */
+.footer-docs {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:0 20px; padding-top:10px}
+.footer-docs a {display:inline-flex; align-items:center; min-height:44px; font-size:.875rem; color:var(--ink); text-underline-offset:.2em}
+.footer-docs + .footer-credit {padding-top:0}

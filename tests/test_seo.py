@@ -5,7 +5,7 @@ from urllib.parse import urljoin, urlsplit
 import xml.etree.ElementTree as ET
 
 BASE='https://mysterio3-8.github.io/VKGiveawaySite/'
-PAGES=('index.html','pro.html','recommend.html','faq.html','contacts.html','account.html')
+PAGES=('index.html','pro.html','recommend.html','faq.html','contacts.html','account.html','privacy.html','terms.html')
 ROOT=Path(__file__).resolve().parents[1]/'docs'
 class Page(HTMLParser):
     def __init__(self):
@@ -45,5 +45,5 @@ def run():
     root=ET.parse(ROOT/'sitemap.xml').getroot()
     urls={x.text for x in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
     assert urls==sitemap,(urls,sitemap)
-    print('OK: 6 unique pages, canonical SEO and social metadata, public sitemap, private account excluded, internal navigation.')
+    print('OK: 8 unique pages, canonical SEO and social metadata, public sitemap, private account excluded, internal navigation.')
 if __name__=='__main__':run()

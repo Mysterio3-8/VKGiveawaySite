@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#ffffff"><meta name="referrer" content="no-referrer">
+<title>Данные и cookie — КонкурсКлик</title><link rel="icon" href="./brand.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./page.css">
+<script defer src="./config.js"></script><script defer src="./channel.js"></script>
+
+<meta name="description" content="Как КонкурсКлик работает со списками участников, что хранится в браузере, как удалить историю и какие данные получает хостинг.">
+<link rel="canonical" href="https://mysterio3-8.github.io/VKGiveawaySite/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="КонкурсКлик">
+<meta property="og:title" content="Данные и cookie — КонкурсКлик">
+<meta property="og:description" content="Как КонкурсКлик работает со списками участников, что хранится в браузере, как удалить историю и какие данные получает хостинг.">
+<meta property="og:url" content="https://mysterio3-8.github.io/VKGiveawaySite/privacy.html">
+<meta property="og:image" content="https://mysterio3-8.github.io/VKGiveawaySite/social-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<script defer src="./privacy.js"></script>
+</head><body class="secondary-page">
+<a class="skip" href="#content">Перейти к содержанию</a>
+<header class="sitebar">
+<nav class="sitebar-inner" aria-label="Разделы сайта">
+  <a class="brand bar-home" href="./" aria-label="КонкурсКлик: на главную"><img class="brand-mark" src="./brand.svg" width="32" height="32" alt=""><span>Конкурс<b>Клик</b></span></a>
+  <button type="button" class="menu-toggle" hidden aria-expanded="false" aria-controls="site-menu"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 5h14M2 9h14M2 13h14"/></svg>Меню</button>
+  <div class="site-menu" id="site-menu"><a href="./">Главная</a><a href="./pro.html">PRO-доступ</a><a href="./recommend.html">Рекомендации</a><a href="./faq.html">Частые вопросы</a><a href="./contacts.html">Контакты</a></div>
+  <a class="vk-square" data-vk-channel href="https://vk.ru/konkursklik" target="_blank" rel="noopener noreferrer" aria-label="Сообщество «КонкурсКлик» ВКонтакте" title="Сообщество «КонкурсКлик» ВКонтакте"><svg aria-hidden="true" focusable="false" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M12.85 17.75c-5.37 0-8.46-3.69-8.6-9.8h2.68c.1 4.44 2.04 6.35 3.65 6.75V7.95h2.55v3.88c1.56-.17 3.14-1.96 3.72-3.88h2.55a7.7 7.7 0 0 1-3.45 4.94c1.56.88 2.84 2.65 3.45 4.86h-2.82c-.59-1.85-1.72-3.27-3.45-3.45v3.45z"/></svg></a>
+</nav></header>
+<main class="shell secondary-main" id="content"><h1>Данные и cookie</h1>
+<p class="intro">В бесплатной версии не нужен аккаунт. Учебный розыгрыш использует вымышленные профили. Для ручного теста используйте вымышленные ID: жеребьёвка проходит прямо в браузере. До запуска рабочей площадки не вводите данные реальных участников.</p>
+<section class="line-section"><h2>Что остаётся в браузере</h2>
+<p>В ручном режиме вы вводите ссылку на пост, условия и VK ID участников. КонкурсКлик не отправляет этот список на сервер. Пока вкладка открыта, в ней можно проверить список и скачать его. Не вставляйте телефоны, адреса, переписку и другие лишние сведения.</p>
+<p>После выбора в памяти браузера (localStorage) остаётся история: номер поста, дата и номер раунда, условия, количество участников, ID и обозначения победителей. Полный список участников в эту историю не записывается. История нужна, чтобы не выбрать тех же людей в следующем раунде. Срок автоматического удаления не установлен.</p>
+<p>Историю видят те, кто пользуется этим профилем браузера. GitHub Pages объединяет проекты на одном домене: отдельная папка сайта не изолирует хранилище от других страниц того же домена. На общем компьютере используйте отдельный профиль браузера.</p></section>
+<section class="line-section"><h2>Cookie и внешние сервисы</h2>
+<p>В этой версии код КонкурсКлика не ставит cookie, не подключает рекламные пиксели и счётчики посещений. LocalStorage отличается от cookie: браузер не отправляет его содержимое вместе с запросом страницы.</p>
+<p>Страницы размещены на GitHub Pages. При открытии страницы GitHub получает IP-адрес посетителя и журналирует его в целях безопасности, даже без входа. Условия хостинга описаны в <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" rel="noreferrer">справке GitHub Pages</a> и <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">политике GitHub</a>. При переходе в сообщество или на профиль открывается сайт VK со своими правилами.</p>
+<p>Вход через VK ID и серверный сбор участников на этой площадке не подключены. Данные профиля через VK ID сайт сейчас не получает. Перед запуском этих функций здесь появятся сведения об операторе, целях, получателях и сроках хранения данных.</p></section>
+<section class="line-section" id="history-data"><h2>Как удалить историю</h2>
+<p>Кнопка ниже удалит все сохранённые раунды КонкурсКлика только из этого профиля браузера, без возможности отмены. Прежние победители снова смогут выпасть при ручной жеребьёвке. Если конкурс ещё идёт, сначала сохраните протокол или дождитесь его окончания.</p>
+<p>Уже скачанные CSV, JSON и картинки, публикации в VK и другие устройства кнопка не затрагивает. Данные открытых форм могут оставаться в других вкладках: закройте их, когда закончите работу.</p>
+<button type="button" class="secondary" id="clear-history" hidden>Удалить историю в этом браузере</button>
+<p id="clear-status" class="hint" role="status" aria-live="polite"></p>
+<noscript>Для удаления только истории КонкурсКлика включите JavaScript в этом браузере.</noscript></section>
+<section class="line-section"><h2>Если вопрос касается ваших данных</h2>
+<p>Напишите в <a href="https://vk.ru/konkursklik" data-vk-channel rel="noreferrer">официальное сообщество КонкурсКлика</a>. Для начала достаточно ссылки на пост и короткого описания вопроса. Не отправляйте паспорт, банковские данные и списки других участников. Не публикуйте личные сведения в комментариях.</p>
+<p>Если список загружал организатор, его копии находятся у него. По поводу участия, исправления данных или публикации результата обратитесь к автору конкурсной записи: КонкурсКлик не может стереть файл на чужом устройстве.</p></section>
+</main>
+<footer><nav class="shell footer-docs" aria-label="Информация о сервисе"><a href="./privacy.html" aria-current="page">Данные и cookie</a><a href="./terms.html">Условия и оплата</a></nav><p class="shell footer-credit">© 2026–2027 by <a href="./">КонкурсКлик</a></p></footer>
+</body></html>

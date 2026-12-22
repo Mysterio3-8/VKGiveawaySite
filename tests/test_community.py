@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]/'docs'
 BASE='https://konkurs.test/VKGiveawaySite/'
-PAGES=('index.html','pro.html','recommend.html','faq.html','contacts.html','account.html')
+PAGES=('index.html','pro.html','recommend.html','faq.html','contacts.html','account.html','privacy.html','terms.html')
 VK='https://vk.ru/konkursklik'
 def run():
     with sync_playwright() as pw:
